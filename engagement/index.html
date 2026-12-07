@@ -40,14 +40,14 @@
                 font-family: "Press Start 2P", monospace;
                 color: #fff;
             }
+            body {
+                overflow: hidden;
+            }
             .stage {
                 position: relative;
-                width: min(96vw, calc(88vh * 16 / 9), 1100px);
-                aspect-ratio: 16 / 9;
-                border: 4px solid #fff;
-                box-shadow:
-                    0 0 0 4px #000,
-                    0 12px 40px #000a;
+                width: 100vw;
+                height: 100vh;
+                height: 100dvh;
             }
             canvas {
                 width: 100%;
@@ -66,7 +66,7 @@
             }
             #title {
                 align-items: end;
-                padding-bottom: 9%;
+                padding-bottom: 28vh;
             }
             #card {
                 position: fixed;
@@ -136,21 +136,13 @@
                 }
             }
             .bar {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 14px;
                 display: flex;
                 gap: 12px;
                 justify-content: center;
-            }
-            .hint {
-                display: none;
-                font-size: 12px;
-                color: #ffd84a;
-                text-align: center;
-                line-height: 1.6;
-            }
-            @media (orientation: portrait) and (max-width: 700px) {
-                .hint {
-                    display: block;
-                }
             }
             .bar button {
                 font-size: 11px;
@@ -188,7 +180,6 @@
                 </div>
             </div>
         </div>
-        <p class="hint">&#8635; Turn your phone sideways<br />for the big screen</p>
         <div class="bar"><button id="mute">&#9835; SOUND: ON</button><button id="skip">&#9193; SKIP</button></div>
 
         <script>
@@ -204,11 +195,24 @@
 
             const cv = document.getElementById("c");
             const ctx = cv.getContext("2d");
-            const W = 256,
+            // Logical canvas matches the screen's shape: wide screens see more level, tall screens get more sky.
+            let W = 256,
                 H = 144,
-                GROUND = 112,
+                OY = 0,
+                cam = 0;
+            const GROUND = 112,
                 WORLD = 960,
                 STEP = 1000 / 60;
+            function fit() {
+                const a = innerWidth / innerHeight;
+                W = Math.min(400, Math.max(160, Math.round(144 * a)));
+                H = Math.max(144, Math.round(W / a));
+                OY = H - 144;
+                cv.width = W;
+                cv.height = H;
+                ctx.imageSmoothingEnabled = false;
+            }
+            addEventListener("resize", fit);
 
             /* ---------- pixel helpers ---------- */
             function rect(c, x, y, w, h) {
@@ -836,7 +840,7 @@
             }
 
             function drawBackground(cam) {
-                rect("#5aaeff", 0, 0, W, 40);
+                rect("#5aaeff", 0, -OY, W, 40 + OY);
                 rect("#7ec8ff", 0, 40, W, 36);
                 rect("#a8dcff", 0, 76, W, 40);
                 for (let k = -1; k < 4; k++) {
@@ -928,7 +932,7 @@
 
             function bubble(s, cx, y) {
                 const w = textW(s) + 8,
-                    x = Math.round(cx - w / 2);
+                    x = Math.round(Math.max(cam + 2, Math.min(cx - w / 2, cam + W - w - 2)));
                 rect("#000", x - 1, y - 1, w + 2, 13);
                 rect("#fff", x, y, w, 11);
                 rect("#000", Math.round(cx) - 3, y + 11, 6, 3);
@@ -954,15 +958,17 @@
             function drawHUD() {
                 pixText("SCORE", 8, 6, "#fff", 1, "#000");
                 pixText(String(score).padStart(6, "0"), 8, 15, "#fff", 1, "#000");
-                ctx.drawImage(heart, 98, 13);
-                pixText("X" + String(hearts).padStart(2, "0"), 110, 15, "#fff", 1, "#000");
+                ctx.drawImage(heart, Math.round(W / 2) - 30, 13);
+                pixText("X" + String(hearts).padStart(2, "0"), Math.round(W / 2) - 18, 15, "#fff", 1, "#000");
                 pixText("TIME", W - 8 - textW("TIME"), 6, "#fff", 1, "#000");
                 const ts = String(time).padStart(3, "0");
                 pixText(ts, W - 8 - textW(ts), 15, "#fff", 1, "#000");
             }
 
             function draw() {
-                const cam = Math.round(Math.max(0, Math.min(hero.x + 8 - 96, WORLD - W)));
+                cam = Math.round(Math.max(0, Math.min(hero.x + 8 - Math.round(W * 0.38), WORLD - W)));
+                ctx.save();
+                ctx.translate(0, OY);
                 drawBackground(cam);
                 ctx.save();
                 ctx.translate(-cam, 0);
@@ -1009,13 +1015,23 @@
                     if (t > 100) bubble("YES!", QUEEN_X + 7, GROUND - 62 - hop);
                 }
                 ctx.restore();
+                ctx.restore();
 
                 if (state === "title") {
-                    pixText("LOVE QUEST", Math.round((W - textW("LOVE QUEST", 3)) / 2), 22, "#ffd84a", 3, "#7a2e00");
+                    const ts = textW("LOVE QUEST", 3) <= W - 8 ? 3 : 2,
+                        ty = Math.round(OY / 2);
+                    pixText(
+                        "LOVE QUEST",
+                        Math.round((W - textW("LOVE QUEST", ts)) / 2),
+                        22 + ty,
+                        "#ffd84a",
+                        ts,
+                        "#7a2e00"
+                    );
                     const names = `${CONFIG.name1} & ${CONFIG.name2}`;
-                    centerText(names, 47);
+                    centerText(names, 47 + ty);
                     const sub = "AN ADVENTURE";
-                    pixText(sub, Math.round((W - textW(sub)) / 2), 56, "#fff", 1, "#000");
+                    pixText(sub, Math.round((W - textW(sub)) / 2), 56 + ty, "#fff", 1, "#000");
                 } else drawHUD();
 
                 if (state === "meet" && t > 240) {
@@ -1083,9 +1099,9 @@
                 muteBtn.textContent = muted ? "♫ SOUND: OFF" : "♫ SOUND: ON";
             };
 
+            fit();
             reset();
             requestAnimationFrame(loop);
         </script>
     </body>
 </html>
-
