@@ -43,11 +43,20 @@
             body {
                 overflow: hidden;
             }
-            .stage {
-                position: relative;
-                width: 100vw;
+            /* Game fills the screen above a fixed control strip, so buttons never cover the action. */
+            body {
+                display: flex;
+                flex-direction: column;
                 height: 100vh;
                 height: 100dvh;
+                min-height: 0;
+                gap: 0;
+            }
+            .stage {
+                position: relative;
+                flex: 1;
+                min-height: 0;
+                width: 100%;
             }
             canvas {
                 width: 100%;
@@ -135,28 +144,33 @@
                     opacity: 0;
                 }
             }
-            .bar {
-                position: fixed;
-                left: 0;
-                right: 0;
-                bottom: 14px;
-                display: flex;
-                gap: 12px;
-                justify-content: center;
-            }
-            .bar button {
-                font-size: 11px;
-                padding: 12px 16px;
-                background: #222;
-            }
             .stage,
             .bar {
                 user-select: none;
                 -webkit-user-select: none;
                 -webkit-tap-highlight-color: transparent;
             }
+            /* Icons are drawn in the canvas HUD; these are invisible 44px tap targets placed over them. */
             .bar {
-                padding-bottom: env(safe-area-inset-bottom);
+                position: fixed;
+                inset: 0;
+                z-index: 1;
+                pointer-events: none;
+            }
+            .bar button,
+            .bar button:active {
+                position: absolute;
+                width: 44px;
+                height: 44px;
+                padding: 0;
+                transform: translate(-50%, -50%);
+                background: transparent;
+                border: 0;
+                box-shadow: none;
+                pointer-events: auto;
+            }
+            .bar button:focus-visible {
+                outline: 2px solid #ffd84a;
             }
             @media (max-width: 700px) {
                 #title {
@@ -166,17 +180,6 @@
                 #start {
                     font-size: 15px;
                     padding: 18px 26px;
-                }
-                .bar {
-                    gap: 10px;
-                    padding: 0 16px env(safe-area-inset-bottom);
-                }
-                .bar button {
-                    flex: 1;
-                    max-width: 170px;
-                    min-height: 48px;
-                    font-size: 12px;
-                    padding: 12px 10px;
                 }
                 .card {
                     width: 92vw;
@@ -247,7 +250,9 @@
                 </div>
             </div>
         </div>
-        <div class="bar"><button id="mute">&#9835; SOUND: ON</button><button id="skip">&#9193; SKIP</button></div>
+        <div class="bar">
+            <button id="mute" aria-label="Sound on"></button><button id="skip" aria-label="Skip to invitation"></button>
+        </div>
 
         <script>
             // Edit these four values.
@@ -271,13 +276,22 @@
                 WORLD = 960,
                 STEP = 1000 / 60;
             function fit() {
-                const a = innerWidth / innerHeight;
+                const a = cv.parentElement.clientWidth / cv.parentElement.clientHeight;
                 W = Math.min(400, Math.max(160, Math.round(144 * a)));
                 H = Math.max(144, Math.round(W / a));
                 OY = H - 144;
                 cv.width = W;
                 cv.height = H;
                 ctx.imageSmoothingEnabled = false;
+                const k = cv.parentElement.clientWidth / W;
+                [
+                    ["mute", iconX()],
+                    ["skip", iconX() + 17],
+                ].forEach(([id, x]) => {
+                    const b = document.getElementById(id);
+                    b.style.left = Math.round((x + 4.5) * k) + "px";
+                    b.style.top = Math.round((ICON_Y + 3.5) * k) + "px";
+                });
             }
             addEventListener("resize", fit);
 
@@ -363,6 +377,25 @@
                 "*": [0, 10, 31, 31, 14, 4, 0],
             };
             const textW = (s, sc = 1) => s.length * 6 * sc - sc;
+            const ICON_Y = 9,
+                iconX = () => W - 8 - textW("TIME") - 34;
+            const iconRows = {
+                on: ["...X.....", "..XX.X...", "XXXX..X..", "XXXX..X..", "XXXX..X..", "..XX.X...", "...X....."],
+                off: ["...X.....", "..XX.....", "XXXX.X.X.", "XXXX..X..", "XXXX.X.X.", "..XX.....", "...X....."],
+                skip: ["X...X...X", "XX..XX..X", "XXX.XXX.X", "XXXXXXXXX", "XXX.XXX.X", "XX..XX..X", "X...X...X"],
+            };
+            const icons = {};
+            const pressedAt = {};
+            // Red pixel button matching PRESS START: black outline, white rim, red face; sinks 1px when tapped.
+            function drawIcon(name, x, y, key = name) {
+                icons[name] ??= sprite(iconRows[name], { X: "#fff" });
+                const d = frame - (pressedAt[key] ?? -99) < 8 ? 1 : 0;
+                if (!d) rect("#000", x - 2, y - 1, 15, 12);
+                rect("#000", x - 3 + d, y - 3 + d, 15, 13);
+                rect("#fff", x - 2 + d, y - 2 + d, 13, 11);
+                rect("#e4000f", x - 1 + d, y - 1 + d, 11, 9);
+                ctx.drawImage(icons[name], x + d, y + d);
+            }
             function pixText(s, x, y, col, sc = 1, shadow) {
                 s = String(s).toUpperCase();
                 if (shadow) pixText(s, x + sc, y + sc, shadow, sc);
@@ -1100,6 +1133,8 @@
                     const sub = "AN ADVENTURE";
                     pixText(sub, Math.round((W - textW(sub)) / 2), 56 + ty, "#fff", 1, "#000");
                 } else drawHUD();
+                drawIcon(muted ? "off" : "on", iconX(), ICON_Y, "mute");
+                drawIcon("skip", iconX() + 17, ICON_Y);
 
                 if (state === "meet" && t > 240) {
                     const s = Math.min(1, (t - 240) / 40) * 9;
@@ -1152,7 +1187,10 @@
                 document.getElementById("title").classList.add("hidden");
                 document.getElementById("card").classList.remove("hidden");
             }
-            document.getElementById("skip").onclick = skip;
+            document.getElementById("skip").onclick = () => {
+                pressedAt.skip = frame;
+                skip();
+            };
             document.getElementById("start").onclick = begin;
             document.getElementById("replay").onclick = begin;
             document.addEventListener("keydown", (e) => {
@@ -1160,10 +1198,15 @@
             });
 
             const muteBtn = document.getElementById("mute");
+            function showMute() {
+                muteBtn.setAttribute("aria-label", muted ? "Sound off" : "Sound on");
+            }
+            showMute();
             muteBtn.onclick = () => {
+                pressedAt.mute = frame;
                 muted = !muted;
                 if (master) master.gain.value = muted ? 0 : 0.22;
-                muteBtn.textContent = muted ? "♫ SOUND: OFF" : "♫ SOUND: ON";
+                showMute();
             };
 
             fit();
