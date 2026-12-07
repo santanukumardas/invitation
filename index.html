@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Invitation</title>
+        <!-- Link preview. After hosting, make og:image an absolute URL (https://.../og-image.png). -->
+        <meta
+            name="description"
+            content="Santanu &amp; Jayashree invite you. 13th Dec, 2026 · Dhaniakhali, West Bengal."
+        />
+        <meta property="og:title" content="You're invited! Santanu &amp; Jayashree" />
+        <meta
+            property="og:description"
+            content="13th Dec, 2026 · Dhaniakhali, West Bengal. Press start for an 8-bit love quest."
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:image" content="og-image.png" />
+        <meta property="og:image:width" content="1024" />
+        <meta property="og:image:height" content="576" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+        <style>
+            :root {
+                --gold: #ffd84a;
+                --ink: #000;
+            }
+            * {
+                box-sizing: border-box;
+                margin: 0;
+            }
+            body {
+                min-height: 100vh;
+                display: grid;
+                place-items: center;
+                align-content: center;
+                gap: 14px;
+                background: #10101c;
+                font-family: "Press Start 2P", monospace;
+                color: #fff;
+            }
+            .stage {
+                position: relative;
+                width: min(96vw, calc(88vh * 16 / 9), 1100px);
+                aspect-ratio: 16 / 9;
+                border: 4px solid #fff;
+                box-shadow:
+                    0 0 0 4px #000,
+                    0 12px 40px #000a;
+            }
+            canvas {
+                width: 100%;
+                height: 100%;
+                display: block;
+                image-rendering: pixelated;
+            }
+            .overlay {
+                position: absolute;
+                inset: 0;
+                display: grid;
+                place-items: center;
+                text-align: center;
+                padding: 4%;
+                transition: opacity 0.8s;
+            }
+            #title {
+                align-items: end;
+                padding-bottom: 9%;
+            }
+            #card {
+                position: fixed;
+                z-index: 2;
+                background: #000c;
+            }
+            .hidden {
+                opacity: 0;
+                pointer-events: none;
+            }
+            .card {
+                background: #000;
+                color: #fff;
+                border: 4px solid #fff;
+                outline: 4px solid #000;
+                padding: clamp(14px, 3vw, 32px);
+                max-width: min(90%, 640px);
+                line-height: 1.9;
+            }
+            h1 {
+                font-size: clamp(12px, 2.6vw, 26px);
+                color: var(--gold);
+                margin-bottom: 0.6em;
+            }
+            .names {
+                font-size: clamp(11px, 2.2vw, 22px);
+            }
+            .small {
+                font-size: clamp(12px, 1.1vw, 13px);
+                margin: 0.8em 0;
+            }
+            dl {
+                display: grid;
+                grid-template-columns: auto auto;
+                gap: 0.4em 1em;
+                justify-content: center;
+                font-size: clamp(12px, 1.3vw, 14px);
+                margin: 1em 0;
+            }
+            dt {
+                color: var(--gold);
+            }
+            dd {
+                text-align: left;
+            }
+            button {
+                font: inherit;
+                font-size: clamp(11px, 1.2vw, 13px);
+                padding: max(10px, 0.8em) max(14px, 1.4em);
+                background: #e4000f;
+                color: #fff;
+                border: 3px solid #fff;
+                box-shadow:
+                    0 0 0 3px #000,
+                    4px 4px 0 3px #000;
+                cursor: pointer;
+            }
+            button:active {
+                transform: translate(3px, 3px);
+            }
+            .blink {
+                animation: blink 1s steps(2) infinite;
+            }
+            @keyframes blink {
+                50% {
+                    opacity: 0;
+                }
+            }
+            .bar {
+                display: flex;
+                gap: 12px;
+                justify-content: center;
+            }
+            .hint {
+                display: none;
+                font-size: 12px;
+                color: #ffd84a;
+                text-align: center;
+                line-height: 1.6;
+            }
+            @media (orientation: portrait) and (max-width: 700px) {
+                .hint {
+                    display: block;
+                }
+            }
+            .bar button {
+                font-size: 11px;
+                padding: 12px 16px;
+                background: #222;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="stage">
+            <canvas
+                id="c"
+                width="256"
+                height="144"
+                aria-label="8-bit animation: our hero runs, jumps and stomps through a level to propose to the queen"
+            ></canvas>
+
+            <div class="overlay" id="title">
+                <button id="start" class="blink">&#9654; PRESS START</button>
+            </div>
+
+            <div class="overlay hidden" id="card">
+                <div class="card">
+                    <h1>QUEST COMPLETE!</h1>
+                    <p class="names"><span data-f="name1"></span> &hearts; <span data-f="name2"></span></p>
+                    <p class="small">are getting engaged</p>
+                    <dl>
+                        <dt>DATE</dt>
+                        <dd data-f="date"></dd>
+                        <dt>PLACE</dt>
+                        <dd data-f="place"></dd>
+                    </dl>
+                    <p class="small">Join us to celebrate!</p>
+                    <button id="replay">&#8635; PLAY AGAIN</button>
+                </div>
+            </div>
+        </div>
+        <p class="hint">&#8635; Turn your phone sideways<br />for the big screen</p>
+        <div class="bar"><button id="mute">&#9835; SOUND: ON</button><button id="skip">&#9193; SKIP</button></div>
+
+        <script>
+            // Edit these four values.
+            const CONFIG = {
+                name1: "Santanu",
+                name2: "Jayashree",
+                date: "13th Dec, 2026",
+                place: "Dhaniakhali, West Bengal",
+            };
+
+            document.querySelectorAll("[data-f]").forEach((el) => (el.textContent = CONFIG[el.dataset.f]));
+
+            const cv = document.getElementById("c");
+            const ctx = cv.getContext("2d");
+            const W = 256,
+                H = 144,
+                GROUND = 112,
+                WORLD = 960,
+                STEP = 1000 / 60;
+
+            /* ---------- pixel helpers ---------- */
+            function rect(c, x, y, w, h) {
+                ctx.fillStyle = c;
+                ctx.fillRect(x, y, w, h);
+            }
+
+            function canvasOf(w, h, paint) {
+                const c = document.createElement("canvas");
+                c.width = w;
+                c.height = h;
+                const x = c.getContext("2d");
+                paint(x, (col, a, b, cw, ch) => {
+                    x.fillStyle = col;
+                    x.fillRect(a, b, cw, ch);
+                });
+                return c;
+            }
+
+            function sprite(rows, pal) {
+                return canvasOf(rows[0].length, rows.length, (_, r) =>
+                    rows.forEach((row, j) => [...row].forEach((ch, i) => pal[ch] && r(pal[ch], i, j, 1, 1)))
+                );
+            }
+
+            function disc(r, cx, cy, rad, col) {
+                for (let y = -rad; y <= rad; y++) {
+                    const w = Math.floor(Math.sqrt(rad * rad - y * y));
+                    r(col, cx - w, cy + y, 2 * w + 1, 1);
+                }
+            }
+
+            // 5x7 bitmap font so the HUD stays crisp without web fonts.
+            const FONT = {
+                A: [14, 17, 17, 31, 17, 17, 17],
+                B: [30, 17, 17, 30, 17, 17, 30],
+                C: [14, 17, 16, 16, 16, 17, 14],
+                D: [30, 17, 17, 17, 17, 17, 30],
+                E: [31, 16, 16, 30, 16, 16, 31],
+                F: [31, 16, 16, 30, 16, 16, 16],
+                G: [14, 17, 16, 23, 17, 17, 15],
+                H: [17, 17, 17, 31, 17, 17, 17],
+                I: [14, 4, 4, 4, 4, 4, 14],
+                J: [7, 2, 2, 2, 2, 18, 12],
+                K: [17, 18, 20, 24, 20, 18, 17],
+                L: [16, 16, 16, 16, 16, 16, 31],
+                M: [17, 27, 21, 21, 17, 17, 17],
+                N: [17, 17, 25, 21, 19, 17, 17],
+                O: [14, 17, 17, 17, 17, 17, 14],
+                P: [30, 17, 17, 30, 16, 16, 16],
+                Q: [14, 17, 17, 17, 21, 18, 13],
+                R: [30, 17, 17, 30, 20, 18, 17],
+                S: [15, 16, 16, 14, 1, 1, 30],
+                T: [31, 4, 4, 4, 4, 4, 4],
+                U: [17, 17, 17, 17, 17, 17, 14],
+                V: [17, 17, 17, 17, 17, 10, 4],
+                W: [17, 17, 17, 21, 21, 21, 10],
+                X: [17, 17, 10, 4, 10, 17, 17],
+                Y: [17, 17, 10, 4, 4, 4, 4],
+                Z: [31, 1, 2, 4, 8, 16, 31],
+                0: [14, 17, 19, 21, 25, 17, 14],
+                1: [4, 12, 4, 4, 4, 4, 14],
+                2: [14, 17, 1, 2, 4, 8, 31],
+                3: [31, 2, 4, 2, 1, 17, 14],
+                4: [2, 6, 10, 18, 31, 2, 2],
+                5: [31, 16, 30, 1, 1, 17, 14],
+                6: [6, 8, 16, 30, 17, 17, 14],
+                7: [31, 1, 2, 4, 8, 8, 8],
+                8: [14, 17, 17, 14, 17, 17, 14],
+                9: [14, 17, 17, 15, 1, 2, 12],
+                "!": [4, 4, 4, 4, 4, 0, 4],
+                "?": [14, 17, 1, 2, 4, 0, 4],
+                ".": [0, 0, 0, 0, 0, 12, 12],
+                ",": [0, 0, 0, 0, 12, 4, 8],
+                "-": [0, 0, 0, 31, 0, 0, 0],
+                "&": [12, 18, 20, 8, 21, 18, 13],
+                ":": [0, 12, 12, 0, 12, 12, 0],
+                "/": [1, 1, 2, 4, 8, 16, 16],
+                "+": [0, 4, 4, 31, 4, 4, 0],
+                "'": [4, 4, 8, 0, 0, 0, 0],
+                "*": [0, 10, 31, 31, 14, 4, 0],
+            };
+            const textW = (s, sc = 1) => s.length * 6 * sc - sc;
+            function pixText(s, x, y, col, sc = 1, shadow) {
+                s = String(s).toUpperCase();
+                if (shadow) pixText(s, x + sc, y + sc, shadow, sc);
+                ctx.fillStyle = col;
+                [...s].forEach((ch, i) =>
+                    (FONT[ch] || []).forEach((row, j) => {
+                        for (let k = 0; k < 5; k++)
+                            if (row & (16 >> k)) ctx.fillRect(x + (i * 6 + k) * sc, y + j * sc, sc, sc);
+                    })
+                );
+            }
+
+            /* ---------- sprites ---------- */
+            const heroPal = {
+                H: "#2b1a0e",
+                S: "#ffc89b",
+                E: "#000",
+                W: "#fff",
+                B: "#1d3f9e",
+                R: "#e4000f",
+                P: "#1a1a2e",
+                O: "#5a3418",
+            };
+            const heroHead = [
+                ".....HHHHH......",
+                "....HHHHHHHH....",
+                "...HHHHHHHHHH...",
+                "...HHSSSSES.....",
+                "...HSSSSSESS....",
+                "...HSSSSSSSSS...",
+                "....SSSSSSSS....",
+                ".....SSSSS......",
+                "....BBWRWBB.....",
+                "...BBBWRWBBB....",
+                "..SBBBBRBBBBS...",
+                "..SBBBBBBBBBS...",
+                "....PPPPPPP.....",
+            ];
+            const heroStand = sprite(
+                [...heroHead, "....PPP.PPP.....", "...PPP...PPP....", "..OOOO...OOOO..."],
+                heroPal
+            );
+            const heroStride = sprite(
+                [...heroHead, "...PPP..PPP.....", "..PPP....PPP....", ".OOOO....OOOO..."],
+                heroPal
+            );
+            const heroPass = sprite([...heroHead, ".....PPPPP......", ".....PPPP.......", "....OOOOO......."], heroPal);
+            const heroRun = [heroStand, heroStride, heroStand, heroPass];
+            const heroKneel = sprite(
+                [
+                    "................",
+                    "................",
+                    ...heroHead.slice(0, 11),
+                    "....PPPPPPPPP...",
+                    "....PPP....PP...",
+                    "OOOPPPP....OOO..",
+                ],
+                heroPal
+            );
+
+            const queen = sprite(
+                [
+                    "....Y..Y..Y.....",
+                    "....YYYJYYY.....",
+                    "....yyyyyyy.....",
+                    "...HHHHHHHHH....",
+                    "..HHSSSSSSSHH...",
+                    "..HSSESSSESSH...",
+                    "..HSSSSSSSSSH...",
+                    "..HSSSSLLSSSH...",
+                    "..HHSSSSSSSHH...",
+                    "..HH..SSS..HH...",
+                    ".HHH.WWWWW.HHH..",
+                    ".HH.GDDWDDG.HH..",
+                    "...GDDDWDDDG....",
+                    "....dDDDDDd.....",
+                    "....DDDDDDD.....",
+                    "...dDDDDDDDd....",
+                    "...DDDWDWDDD....",
+                    "..dDDDDDDDDDd...",
+                    "..DDDDDDDDDDD...",
+                    ".dDDDWDDDWDDDd..",
+                    ".DDDDDDDDDDDDD..",
+                    "dDDDDDDDDDDDDDd.",
+                    "WWWWWWWWWWWWWWW.",
+                ],
+                {
+                    Y: "#ffd84a",
+                    y: "#c8960c",
+                    J: "#e4000f",
+                    H: "#7a3b12",
+                    S: "#ffc89b",
+                    E: "#000",
+                    L: "#e4000f",
+                    W: "#fff",
+                    G: "#fff",
+                    D: "#ff4f9a",
+                    d: "#c2185b",
+                }
+            );
+
+            const slimeTop = [
+                ".....KKKKKK.....",
+                "...KKVVVVVVKK...",
+                "..KVVVVVVVVVVK..",
+                ".KVVWWVVVVWWVVK.",
+                ".KVVWEVVVVWEVVK.",
+                "KVVVWEVVVVWEVVVK",
+                "KVVVVVVVVVVVVVVK",
+                "KVVVVKKKKKKVVVVK",
+                "KVVVVVWWWWVVVVVK",
+                "KvVVVVVVVVVVVVvK",
+                "KvvVVVVVVVVVVvvK",
+                ".KvvvvvvvvvvvvK.",
+                "..KKKKKKKKKKKK..",
+            ];
+            const slimePal = { K: "#2a0a3a", V: "#9b4dca", v: "#6a2c91", W: "#fff", E: "#000" };
+            const slime = [
+                sprite([...slimeTop, ".KKK........KKK."], slimePal),
+                sprite([...slimeTop, "..KKK......KKK.."], slimePal),
+            ];
+
+            const heart = sprite(
+                [
+                    ".KK...KK.",
+                    "KRPK.KRRK",
+                    "KPRRKRRRK",
+                    "KRRRRRRRK",
+                    ".KRRRRRK.",
+                    "..KRRRK..",
+                    "...KRK...",
+                    "....K....",
+                ],
+                { K: "#5a0020", R: "#ff2d6f", P: "#ffb3cc" }
+            );
+
+            /* ---------- tiles ---------- */
+            const tileGrass = canvasOf(16, 16, (_, r) => {
+                r("#c8742a", 0, 0, 16, 16);
+                r("#8a4a14", 3, 9, 2, 2);
+                r("#8a4a14", 10, 12, 2, 2);
+                r("#8a4a14", 6, 14, 1, 1);
+                r("#e89a4a", 11, 8, 1, 1);
+                r("#4cc04c", 0, 0, 16, 4);
+                r("#8ee05a", 0, 0, 16, 1);
+                r("#2e8b2e", 0, 4, 16, 1);
+                r("#2e8b2e", 2, 5, 2, 1);
+                r("#2e8b2e", 9, 5, 3, 1);
+                r("#6a3410", 15, 5, 1, 11);
+            });
+            const tileDirt = canvasOf(16, 16, (_, r) => {
+                r("#c8742a", 0, 0, 16, 16);
+                r("#8a4a14", 5, 3, 2, 2);
+                r("#8a4a14", 12, 9, 2, 2);
+                r("#8a4a14", 2, 12, 1, 1);
+                r("#e89a4a", 9, 5, 1, 1);
+                r("#6a3410", 15, 0, 1, 16);
+                r("#6a3410", 0, 15, 16, 1);
+            });
+            const tileBrick = canvasOf(16, 16, (_, r) => {
+                r("#3a1404", 0, 0, 16, 16);
+                for (let y = 0; y < 16; y += 4)
+                    for (let x = (y / 4) % 2 ? -4 : 0; x < 16; x += 8) {
+                        r("#c84c0c", x, y, 7, 3);
+                        r("#f08038", x, y, 7, 1);
+                    }
+            });
+            const heartSmall = sprite([".R.R.", "RRRRR", "RRRRR", ".RRR.", "..R.."], { R: "#ff2d6f" });
+            const tileHeart = canvasOf(16, 16, (x, r) => {
+                r("#6b3a00", 0, 0, 16, 16);
+                r("#f8b800", 1, 1, 14, 14);
+                r("#ffe08a", 1, 1, 14, 1);
+                r("#ffe08a", 1, 1, 1, 14);
+                r("#c88a00", 1, 14, 14, 1);
+                r("#c88a00", 14, 1, 1, 14);
+                [
+                    [2, 2],
+                    [13, 2],
+                    [2, 13],
+                    [13, 13],
+                ].forEach(([a, b]) => r("#6b3a00", a, b, 1, 1));
+                x.drawImage(heartSmall, 5, 5);
+            });
+            const tileUsed = canvasOf(16, 16, (_, r) => {
+                r("#4a2800", 0, 0, 16, 16);
+                r("#a0642c", 1, 1, 14, 14);
+                [
+                    [2, 2],
+                    [13, 2],
+                    [2, 13],
+                    [13, 13],
+                ].forEach(([a, b]) => r("#4a2800", a, b, 1, 1));
+            });
+            const tileStone = canvasOf(16, 16, (_, r) => {
+                r("#55556e", 0, 0, 16, 16);
+                r("#b4b4c8", 0, 0, 15, 7);
+                r("#b4b4c8", 0, 8, 7, 7);
+                r("#b4b4c8", 8, 8, 7, 7);
+                r("#dcdcec", 0, 0, 15, 1);
+                r("#dcdcec", 0, 8, 7, 1);
+                r("#dcdcec", 8, 8, 7, 1);
+            });
+            const tileSpikes = canvasOf(16, 16, (_, r) => {
+                for (const cx of [4, 12])
+                    for (let i = 0; i < 12; i++) {
+                        const half = Math.ceil((i + 1) / 3);
+                        r("#eef3f8", cx - half, i, half, 1);
+                        r("#8a98a8", cx, i, half, 1);
+                    }
+                r("#444", 0, 12, 16, 4);
+                r("#777", 0, 12, 16, 1);
+            });
+            const cloud = canvasOf(42, 22, (_, r) => {
+                [
+                    [11, 13, 8],
+                    [21, 10, 10],
+                    [31, 13, 8],
+                ].forEach(([a, b, d]) => disc(r, a, b, d + 1, "#3a78c8"));
+                [
+                    [11, 13, 8],
+                    [21, 10, 10],
+                    [31, 13, 8],
+                ].forEach(([a, b, d]) => disc(r, a, b, d, "#fff"));
+                r("#cfe8ff", 4, 17, 34, 2);
+            });
+            const bush = canvasOf(34, 16, (_, r) => {
+                [
+                    [8, 15, 7],
+                    [17, 12, 10],
+                    [26, 15, 7],
+                ].forEach(([a, b, d]) => disc(r, a, b, d + 1, "#0a5a0a"));
+                [
+                    [8, 15, 7],
+                    [17, 12, 10],
+                    [26, 15, 7],
+                ].forEach(([a, b, d]) => disc(r, a, b, d, "#3cb43c"));
+                r("#8ee05a", 12, 5, 3, 2);
+                r("#8ee05a", 5, 11, 2, 2);
+                r("#8ee05a", 24, 10, 2, 2);
+            });
+            const tree = canvasOf(26, 40, (_, r) => {
+                r("#4a2a0e", 10, 22, 6, 18);
+                r("#7a4a1e", 11, 22, 3, 18);
+                disc(r, 13, 13, 13, "#0a5a0a");
+                disc(r, 13, 13, 12, "#2e9a3a");
+                disc(r, 10, 9, 5, "#4cc04c");
+            });
+
+            /* ---------- sound (WebAudio chiptune) ---------- */
+            let AC = null,
+                master = null,
+                muted = false,
+                musicTimer = null;
+            const midi = (n) => 440 * 2 ** ((n - 69) / 12);
+            function audioOn() {
+                if (!AC) {
+                    AC = new (window.AudioContext || window.webkitAudioContext)();
+                    master = AC.createGain();
+                    master.gain.value = muted ? 0 : 0.22;
+                    master.connect(AC.destination);
+                }
+                AC.resume();
+            }
+            function tone(f, d, type = "square", vol = 0.3, f2, when = 0) {
+                if (!AC) return;
+                const t = AC.currentTime + when,
+                    o = AC.createOscillator(),
+                    g = AC.createGain();
+                o.type = type;
+                o.frequency.setValueAtTime(f, t);
+                if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+                g.gain.setValueAtTime(vol, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + d);
+                o.connect(g).connect(master);
+                o.start(t);
+                o.stop(t + d + 0.02);
+            }
+            function noise(d, vol = 0.3, when = 0) {
+                if (!AC) return;
+                const b = AC.createBuffer(1, Math.floor(AC.sampleRate * d), AC.sampleRate),
+                    a = b.getChannelData(0);
+                for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+                const s = AC.createBufferSource(),
+                    g = AC.createGain(),
+                    t = AC.currentTime + when;
+                s.buffer = b;
+                g.gain.setValueAtTime(vol, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + d);
+                s.connect(g).connect(master);
+                s.start(t);
+            }
+            const SFX = {
+                jump: () => tone(240, 0.2, "square", 0.2, 820),
+                coin: () => {
+                    tone(1047, 0.06, "square", 0.16);
+                    tone(1568, 0.3, "square", 0.16, null, 0.06);
+                },
+                bump: () => tone(150, 0.09, "triangle", 0.5, 70),
+                stomp: () => {
+                    tone(500, 0.14, "square", 0.25, 90);
+                    noise(0.06, 0.15);
+                },
+                boom: () => {
+                    noise(0.5, 0.3);
+                    tone(90, 0.4, "triangle", 0.4, 40);
+                },
+                fanfare: () => {
+                    let t = 0;
+                    [
+                        [67, 0.13],
+                        [72, 0.13],
+                        [76, 0.13],
+                        [79, 0.26],
+                        [76, 0.13],
+                        [79, 0.6],
+                        [84, 0.9],
+                    ].forEach(([m, d]) => {
+                        tone(midi(m), d * 0.95, "square", 0.15, null, t);
+                        tone(midi(m - 24), d * 0.95, "triangle", 0.35, null, t);
+                        t += d;
+                    });
+                },
+            };
+            // Original 8-bar loop: square lead + triangle bass, eighth notes.
+            const LEAD = [
+                72, 0, 76, 79, 84, 0, 79, 76, 77, 0, 81, 84, 81, 77, 74, 0, 76, 0, 79, 83, 84, 83, 81, 79, 77, 76, 74,
+                72, 74, 0, 72, 0,
+            ];
+            const BASS = [
+                48, 0, 55, 0, 48, 0, 55, 0, 53, 0, 60, 0, 53, 0, 60, 0, 52, 0, 59, 0, 45, 0, 52, 0, 50, 0, 57, 0, 43, 0,
+                55, 0,
+            ];
+            function startMusic() {
+                stopMusic();
+                if (!AC) return;
+                let next = AC.currentTime + 0.1,
+                    i = 0;
+                musicTimer = setInterval(() => {
+                    while (next < AC.currentTime + 0.2) {
+                        const when = next - AC.currentTime,
+                            l = LEAD[i % 32],
+                            b = BASS[i % 32];
+                        if (l) tone(midi(l), 0.17, "square", 0.1, null, when);
+                        if (b) tone(midi(b), 0.18, "triangle", 0.3, null, when);
+                        if (i % 4 === 2) noise(0.03, 0.05, when);
+                        next += 0.19;
+                        i++;
+                    }
+                }, 40);
+            }
+            function stopMusic() {
+                clearInterval(musicTimer);
+                musicTimer = null;
+            }
+
+            /* ---------- level ---------- */
+            // Jump positions are tuned to SPEED/JUMP_V/GRAV; change them together.
+            const SPEED = 1.3,
+                JUMP_V = -4.6,
+                GRAV = 0.22;
+            const JUMPS = [116, 171, 300, 468, 533, 613];
+            const GAP = [320, 352];
+            const SPIKE_X = 560;
+            const WALL = { x: 640, h: 24 };
+            const CASTLE = 804,
+                QUEEN_X = 860,
+                STOP_X = 836;
+            const arcFrom = (j) =>
+                [10, 21, 32].map((t) => ({ x: j + 8 + SPEED * t, y: GROUND - 8 - (4.6 * t - 0.11 * t * (t + 1)) }));
+
+            let rng = 11;
+            const rand = () => (rng = (rng * 16807) % 2147483647) / 2147483647;
+
+            let state, frame, hero, enemy, blocks, gems, parts, score, hearts, time, jumpIdx, meetAt;
+
+            function reset() {
+                state = "title";
+                frame = 0;
+                score = 0;
+                hearts = 0;
+                time = 100;
+                jumpIdx = 0;
+                meetAt = 0;
+                parts = [];
+                hero = { x: 24, y: GROUND - 16, vy: 0, ground: true };
+                enemy = { x: 220, alive: true, squash: 0 };
+                blocks = [
+                    { x: 112, y: 64 },
+                    { x: 128, y: 64, heart: true },
+                    { x: 144, y: 64 },
+                    { x: 384, y: 48 },
+                    { x: 400, y: 48 },
+                    { x: 416, y: 48 },
+                    { x: 480, y: 64, heart: true },
+                ].map((b) => ({ ...b, bump: 0, used: false }));
+                gems = [
+                    ...arcFrom(JUMPS[2]),
+                    ...arcFrom(JUMPS[4]),
+                    ...arcFrom(JUMPS[5]),
+                    ...[392, 408, 424, 700, 716, 732, 748].map((x) => ({ x, y: GROUND - 8 })),
+                ].map((g) => ({ ...g, got: false }));
+            }
+
+            const overGround = (cx) => !(cx > GAP[0] && cx < GAP[1]);
+
+            function burst(x, y, n, kind, color = "#ffd84a") {
+                for (let i = 0; i < n; i++) {
+                    const a = rand() * Math.PI * 2,
+                        s = kind === "fw" ? 0.6 + rand() * 1.2 : 0.5 + rand() * 1.5;
+                    parts.push({
+                        x,
+                        y,
+                        vx: Math.cos(a) * s,
+                        vy: Math.sin(a) * s - (kind === "spark" ? 1 : 0),
+                        life: kind === "fw" ? 55 : 30,
+                        kind,
+                        color,
+                    });
+                }
+            }
+            const floatText = (x, y, text) => parts.push({ x, y, vx: 0, vy: -0.5, life: 40, kind: "txt", text });
+
+            function hitBlock(b) {
+                b.bump = 1;
+                SFX.bump();
+                if (b.heart && !b.used) {
+                    b.used = true;
+                    score += 100;
+                    hearts++;
+                    SFX.coin();
+                    parts.push({ x: b.x + 4, y: b.y - 10, vx: 0, vy: -3.2, life: 26, kind: "gem" });
+                    floatText(b.x, b.y - 20, "+100");
+                }
+            }
+
+            function step() {
+                frame++;
+                parts.forEach((p) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life--;
+                    p.vy += { heart: -0.01, fw: 0.03, txt: 0, gem: 0.25 }[p.kind] ?? 0.12;
+                });
+                parts = parts.filter((p) => p.life > 0);
+                blocks.forEach((b) => {
+                    if (b.bump) b.bump = b.bump > 8 ? 0 : b.bump + 1;
+                });
+                if (enemy.squash) enemy.squash++;
+                if (enemy.alive) enemy.x = 220 + Math.round(Math.sin(frame / 20) * 3);
+
+                if (state === "run") {
+                    if (frame % 24 === 0 && time > 0) time--;
+                    const prevTop = hero.y,
+                        prevFeet = hero.y + 16;
+                    hero.x = Math.min(hero.x + SPEED, STOP_X);
+                    const cx = hero.x + 8;
+
+                    if (hero.ground && jumpIdx < JUMPS.length && hero.x >= JUMPS[jumpIdx]) {
+                        hero.vy = JUMP_V;
+                        hero.ground = false;
+                        jumpIdx++;
+                        SFX.jump();
+                    }
+                    if (!hero.ground) {
+                        hero.vy += GRAV;
+                        hero.y += hero.vy;
+                        if (hero.vy < 0) {
+                            const b = blocks.find(
+                                (b) => cx >= b.x && cx < b.x + 16 && hero.y <= b.y + 16 && prevTop > b.y + 16
+                            );
+                            if (b) {
+                                hero.y = b.y + 16;
+                                hero.vy = 0.5;
+                                hitBlock(b);
+                            }
+                        }
+                        const feet = hero.y + 16;
+                        if (
+                            enemy.alive &&
+                            hero.vy > 0 &&
+                            hero.x + 14 > enemy.x &&
+                            hero.x + 2 < enemy.x + 16 &&
+                            feet >= GROUND - 14
+                        ) {
+                            enemy.alive = false;
+                            enemy.squash = 1;
+                            hero.vy = -3.5;
+                            score += 200;
+                            SFX.stomp();
+                            burst(enemy.x + 8, GROUND - 6, 8, "spark", "#fff");
+                            floatText(enemy.x, GROUND - 30, "+200");
+                        }
+                        if (hero.vy > 0 && feet >= GROUND && prevFeet <= GROUND && overGround(cx)) {
+                            hero.y = GROUND - 16;
+                            hero.vy = 0;
+                            hero.ground = true;
+                        }
+                    } else if (!overGround(cx)) hero.ground = false;
+
+                    gems.forEach((g) => {
+                        if (!g.got && Math.abs(cx - g.x) < 10 && Math.abs(hero.y + 8 - g.y) < 12) {
+                            g.got = true;
+                            score += 50;
+                            hearts++;
+                            SFX.coin();
+                            burst(g.x, g.y, 5, "spark");
+                        }
+                    });
+                    if (hero.x >= STOP_X && hero.ground) {
+                        state = "meet";
+                        meetAt = frame;
+                        stopMusic();
+                        SFX.fanfare();
+                    }
+                }
+
+                if (state === "meet") {
+                    const t = frame - meetAt;
+                    if (t > 100 && t % 6 === 0) burst(QUEEN_X - 4, GROUND - 24, 1, "heart");
+                    if ([130, 160, 190, 215, 235].includes(t)) {
+                        const colors = ["#ff4f9a", "#ffd84a", "#7ee0ff", "#ffffff", "#9bff7a"];
+                        burst(
+                            730 + rand() * 220,
+                            20 + rand() * 30,
+                            26,
+                            "fw",
+                            colors[Math.floor(rand() * colors.length)]
+                        );
+                        SFX.boom();
+                    }
+                    if (t === 300) document.getElementById("card").classList.remove("hidden");
+                }
+            }
+
+            /* ---------- drawing ---------- */
+            function mountain(x, h) {
+                for (let i = 0; i < h; i += 2) {
+                    rect("#7aa8e0", x - i, GROUND - h + i, i, 2);
+                    rect("#5a88c8", x, GROUND - h + i, i, 2);
+                    if (i < 8) rect("#fff", x - i, GROUND - h + i, i * 2, 2);
+                }
+            }
+
+            function drawBackground(cam) {
+                rect("#5aaeff", 0, 0, W, 40);
+                rect("#7ec8ff", 0, 40, W, 36);
+                rect("#a8dcff", 0, 76, W, 40);
+                for (let k = -1; k < 4; k++) {
+                    const x = Math.round(k * 120 - ((cam * 0.2) % 120));
+                    mountain(x + 40, 56);
+                    mountain(x + 100, 38);
+                }
+                for (let k = -1; k < 4; k++) {
+                    const x = Math.round(k * 110 - ((cam * 0.45) % 110));
+                    ctx.save();
+                    ctx.translate(x, 0);
+                    disc(rect, 40, GROUND + 10, 31, "#1e7a2e");
+                    disc(rect, 40, GROUND + 10, 30, "#58c060");
+                    rect("#2e9a3a", 30, GROUND - 6, 2, 2);
+                    rect("#2e9a3a", 50, GROUND - 12, 2, 2);
+                    ctx.restore();
+                }
+                [
+                    [20, 14],
+                    [120, 30],
+                    [215, 10],
+                    [300, 24],
+                    [400, 16],
+                ].forEach(([x, y]) => {
+                    const sx = Math.round(((((x - cam * 0.6 - frame * 0.1) % 500) + 500) % 500) - 50);
+                    ctx.drawImage(cloud, sx, y);
+                });
+            }
+
+            function drawLevel() {
+                [40, 250, 430, 720, 780].forEach((x) => ctx.drawImage(bush, x, GROUND - 16));
+                [84, 512].forEach((x) => ctx.drawImage(tree, x, GROUND - 40));
+
+                for (let x = 0; x < WORLD; x += 16) {
+                    if (x >= GAP[0] && x < GAP[1]) continue;
+                    ctx.drawImage(tileGrass, x, GROUND);
+                    ctx.drawImage(tileDirt, x, GROUND + 16);
+                }
+                ctx.drawImage(tileSpikes, SPIKE_X, GROUND - 16);
+                ctx.drawImage(tileBrick, 0, 0, 16, 8, WALL.x, GROUND - WALL.h, 16, 8);
+                ctx.drawImage(tileBrick, WALL.x, GROUND - 16);
+
+                blocks.forEach((b) => {
+                    const off = b.bump ? -Math.round(Math.sin((b.bump / 9) * Math.PI) * 4) : 0;
+                    ctx.drawImage(b.heart ? (b.used ? tileUsed : tileHeart) : tileBrick, b.x, b.y + off);
+                });
+
+                gems.forEach((g) => {
+                    if (g.got) return;
+                    const w = Math.max(1, Math.round(9 * Math.abs(Math.cos(frame / 9 + g.x))));
+                    ctx.drawImage(heart, Math.round(g.x - w / 2), Math.round(g.y - 4), w, 8);
+                });
+            }
+
+            function drawCastle() {
+                const x = CASTLE;
+                for (let tx = x + 32; tx < x + 96; tx += 16)
+                    for (let ty = 64; ty < GROUND; ty += 16) ctx.drawImage(tileStone, tx, ty);
+                for (let tx = x + 32; tx < x + 96; tx += 32) ctx.drawImage(tileStone, 0, 0, 16, 8, tx, 56, 16, 8);
+                for (const tx of [x, x + 96])
+                    for (let ty = 32; ty < GROUND; ty += 16) {
+                        ctx.drawImage(tileStone, tx, ty);
+                        ctx.drawImage(tileStone, tx + 16, ty);
+                    }
+                for (const tx of [x, x + 96]) {
+                    for (let i = 0; i < 24; i += 2) {
+                        rect("#ff5a9a", tx + 16 - i * 0.75 - 2, 8 + i, i * 0.75 + 2, 2);
+                        rect("#c2185b", tx + 16, 8 + i, i * 0.75 + 2, 2);
+                    }
+                    rect("#ddd", tx + 15, 0, 2, 9);
+                    const wave = Math.floor(frame / 12) % 2;
+                    rect("#e4000f", tx + 17, 1, 8 + wave, 3);
+                    rect("#e4000f", tx + 17, 4, 5 + wave * 2, 2);
+                    rect("#2a1a2a", tx + 12, 46, 8, 12);
+                    rect("#ffe066", tx + 13, 47, 6, 10);
+                    rect("#2a1a2a", tx + 15, 47, 2, 10);
+                }
+                rect("#2a1a2a", x + 54, 84, 24, 28);
+                disc(rect, x + 66, 84, 12, "#2a1a2a");
+                rect("#3a2048", x + 56, 86, 20, 26);
+                disc(rect, x + 66, 84, 10, "#3a2048");
+                [x + 40, x + 86].forEach((wx) => {
+                    rect("#2a1a2a", wx, 70, 8, 10);
+                    rect("#ffe066", wx + 1, 71, 6, 9);
+                });
+                rect("#e4000f", x + 50, GROUND, 32, 2);
+                rect("#ff5a6a", x + 50, GROUND, 32, 1);
+            }
+
+            function bubble(s, cx, y) {
+                const w = textW(s) + 8,
+                    x = Math.round(cx - w / 2);
+                rect("#000", x - 1, y - 1, w + 2, 13);
+                rect("#fff", x, y, w, 11);
+                rect("#000", Math.round(cx) - 3, y + 11, 6, 3);
+                rect("#fff", Math.round(cx) - 2, y + 11, 4, 2);
+                pixText(s, x + 4, y + 2, "#000");
+            }
+
+            // Pixel font covers A-Z/0-9 only; other scripts and accents fall back to a system font.
+            function centerText(s, y) {
+                if ([...s.toUpperCase()].every((c) => c === " " || FONT[c]))
+                    return pixText(s, Math.round((W - textW(s)) / 2), y, "#fff", 1, "#000");
+                ctx.font = "bold 9px sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "top";
+                ctx.fillStyle = "#000";
+                ctx.fillText(s, W / 2 + 1, y);
+                ctx.fillStyle = "#fff";
+                ctx.fillText(s, W / 2, y - 1);
+                ctx.textAlign = "left";
+                ctx.textBaseline = "alphabetic";
+            }
+
+            function drawHUD() {
+                pixText("SCORE", 8, 6, "#fff", 1, "#000");
+                pixText(String(score).padStart(6, "0"), 8, 15, "#fff", 1, "#000");
+                ctx.drawImage(heart, 98, 13);
+                pixText("X" + String(hearts).padStart(2, "0"), 110, 15, "#fff", 1, "#000");
+                pixText("TIME", W - 8 - textW("TIME"), 6, "#fff", 1, "#000");
+                const ts = String(time).padStart(3, "0");
+                pixText(ts, W - 8 - textW(ts), 15, "#fff", 1, "#000");
+            }
+
+            function draw() {
+                const cam = Math.round(Math.max(0, Math.min(hero.x + 8 - 96, WORLD - W)));
+                drawBackground(cam);
+                ctx.save();
+                ctx.translate(-cam, 0);
+                drawCastle();
+                drawLevel();
+
+                if (enemy.alive) ctx.drawImage(slime[Math.floor(frame / 12) % 2], enemy.x, GROUND - 14);
+                else if (enemy.squash < 30) ctx.drawImage(slime[0], enemy.x, GROUND - 5, 16, 5);
+
+                const t = frame - meetAt;
+                const hop = state === "meet" && t > 95 && t < 200 ? Math.round(Math.abs(Math.sin(t / 7)) * 5) : 0;
+                ctx.drawImage(queen, QUEEN_X, GROUND - 23 - hop);
+
+                const kneel = state === "meet" && t > 15 && t < 100;
+                const sp = kneel
+                    ? heroKneel
+                    : state !== "run"
+                      ? heroStand
+                      : !hero.ground
+                        ? heroStride
+                        : heroRun[Math.floor(hero.x / 5) % 4];
+                ctx.drawImage(sp, Math.round(hero.x), Math.round(hero.y));
+
+                parts.forEach((p) => {
+                    const x = Math.round(p.x),
+                        y = Math.round(p.y);
+                    if (p.kind === "heart") {
+                        ctx.globalAlpha = Math.min(1, p.life / 20);
+                        ctx.drawImage(heart, x, y);
+                        ctx.globalAlpha = 1;
+                    } else if (p.kind === "gem") ctx.drawImage(heart, x, y);
+                    else if (p.kind === "txt") pixText(p.text, x, y, "#fff", 1, "#000");
+                    else rect(p.color, x, y, p.kind === "fw" ? 2 : 1, p.kind === "fw" ? 2 : 1);
+                });
+
+                if (state === "meet") {
+                    if (t > 20) {
+                        const ry = hero.y + (kneel ? 8 : 6);
+                        rect("#ffd84a", hero.x + 14, ry, 4, 4);
+                        rect("#3a2048", hero.x + 15, ry + 1, 2, 2);
+                        rect("#bff6ff", hero.x + 15, ry - 3, 2, 3);
+                    }
+                    if (t > 20 && t < 95) bubble("WILL YOU MARRY ME?", hero.x + 8, GROUND - 46);
+                    if (t > 100) bubble("YES!", QUEEN_X + 7, GROUND - 62 - hop);
+                }
+                ctx.restore();
+
+                if (state === "title") {
+                    pixText("LOVE QUEST", Math.round((W - textW("LOVE QUEST", 3)) / 2), 22, "#ffd84a", 3, "#7a2e00");
+                    const names = `${CONFIG.name1} & ${CONFIG.name2}`;
+                    centerText(names, 47);
+                    const sub = "AN ADVENTURE";
+                    pixText(sub, Math.round((W - textW(sub)) / 2), 56, "#fff", 1, "#000");
+                } else drawHUD();
+
+                if (state === "meet" && t > 240) {
+                    const s = Math.min(1, (t - 240) / 40) * 9;
+                    ctx.drawImage(
+                        heart,
+                        Math.round(W / 2 - 4.5 * s),
+                        Math.round(H / 2 - 4 * s - 6),
+                        Math.round(9 * s),
+                        Math.round(8 * s)
+                    );
+                }
+            }
+
+            /* ---------- loop & controls ---------- */
+            let acc = 0,
+                last = 0;
+            function loop(now) {
+                acc += Math.min(100, now - (last || now));
+                last = now;
+                while (acc >= STEP) {
+                    step();
+                    acc -= STEP;
+                }
+                draw();
+                requestAnimationFrame(loop);
+            }
+
+            function begin() {
+                audioOn();
+                reset();
+                state = "run";
+                document.getElementById("title").classList.add("hidden");
+                document.getElementById("card").classList.add("hidden");
+                startMusic();
+            }
+            function skip() {
+                if (state === "meet" && frame - meetAt >= 300) return;
+                audioOn();
+                stopMusic();
+                SFX.fanfare();
+                if (state === "title") reset();
+                hero.x = STOP_X;
+                hero.y = GROUND - 16;
+                hero.vy = 0;
+                hero.ground = true;
+                enemy.alive = false;
+                enemy.squash = 99;
+                state = "meet";
+                meetAt = frame - 300;
+                document.getElementById("title").classList.add("hidden");
+                document.getElementById("card").classList.remove("hidden");
+            }
+            document.getElementById("skip").onclick = skip;
+            document.getElementById("start").onclick = begin;
+            document.getElementById("replay").onclick = begin;
+            document.addEventListener("keydown", (e) => {
+                if (state === "title" && (e.key === "Enter" || e.key === " ")) begin();
+            });
+
+            const muteBtn = document.getElementById("mute");
+            muteBtn.onclick = () => {
+                muted = !muted;
+                if (master) master.gain.value = muted ? 0 : 0.22;
+                muteBtn.textContent = muted ? "♫ SOUND: OFF" : "♫ SOUND: ON";
+            };
+
+            reset();
+            requestAnimationFrame(loop);
+        </script>
+    </body>
+</html>
+
