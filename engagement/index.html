@@ -266,12 +266,13 @@
             document.querySelectorAll("[data-f]").forEach((el) => (el.textContent = CONFIG[el.dataset.f]));
 
             const cv = document.getElementById("c");
-            const ctx = cv.getContext("2d");
+            let ctx = cv.getContext("2d");
             // Logical canvas matches the screen's shape: wide screens see more level, tall screens get more sky.
             let W = 256,
                 H = 144,
                 OY = 0,
-                cam = 0;
+                cam = 0,
+                layers = [];
             const GROUND = 112,
                 WORLD = 960,
                 STEP = 1000 / 60;
@@ -283,6 +284,12 @@
                 cv.width = W;
                 cv.height = H;
                 ctx.imageSmoothingEnabled = false;
+                layers = [0, 1].map(() => {
+                    const c = document.createElement("canvas");
+                    c.width = W;
+                    c.height = 144;
+                    return c;
+                });
                 const k = cv.parentElement.clientWidth / W;
                 [
                     ["mute", iconX()],
@@ -621,27 +628,80 @@
                 ].forEach(([a, b, d]) => disc(r, a, b, d, "#fff"));
                 r("#cfe8ff", 4, 17, 34, 2);
             });
-            const bush = canvasOf(34, 16, (_, r) => {
-                [
-                    [8, 15, 7],
-                    [17, 12, 10],
-                    [26, 15, 7],
-                ].forEach(([a, b, d]) => disc(r, a, b, d + 1, "#0a5a0a"));
-                [
-                    [8, 15, 7],
-                    [17, 12, 10],
-                    [26, 15, 7],
-                ].forEach(([a, b, d]) => disc(r, a, b, d, "#3cb43c"));
-                r("#8ee05a", 12, 5, 3, 2);
-                r("#8ee05a", 5, 11, 2, 2);
-                r("#8ee05a", 24, 10, 2, 2);
+            const kashBig = canvasOf(36, 26, (_, r) => {
+                for (let i = 0; i < 14; i++) {
+                    const x = 2 + Math.round(i * 2.4),
+                        top = 1 + ((i * 7) % 9),
+                        lean = (i % 3) - 1;
+                    r("#8fbf5a", x, top + 8, 1, 26 - top - 8);
+                    for (let y = top; y < top + 9; y++)
+                        r(y % 2 ? "#ffffff" : "#e3e9f0", x - 1 + Math.round((lean * (top + 9 - y)) / 9), y, 2, 1);
+                }
+                r("#86b45a", 0, 22, 36, 4);
+                r("#a9cf7a", 2, 21, 32, 1);
             });
-            const tree = canvasOf(26, 40, (_, r) => {
-                r("#4a2a0e", 10, 22, 6, 18);
-                r("#7a4a1e", 11, 22, 3, 18);
-                disc(r, 13, 13, 13, "#0a5a0a");
-                disc(r, 13, 13, 12, "#2e9a3a");
-                disc(r, 10, 9, 5, "#4cc04c");
+            // Shop sign in Bengali, thresholded to hard pixels so it matches the 8-bit look.
+            const sign = canvasOf(48, 15, (_, r) => {
+                r("#3e2a14", 0, 0, 48, 15);
+                r("#ffd84a", 1, 1, 46, 13);
+                const t = document.createElement("canvas");
+                t.width = 46;
+                t.height = 13;
+                const tc = t.getContext("2d"),
+                    txt = "বিরিয়ানি";
+                let size = 13;
+                do {
+                    tc.font = `bold ${size}px "Kohinoor Bangla", "Noto Sans Bengali", "Bangla MN", "Nirmala UI", "Vrinda", sans-serif`;
+                } while (tc.measureText(txt).width > 44 && --size > 7);
+                tc.textAlign = "center";
+                tc.textBaseline = "middle";
+                tc.fillText(txt, 23, 7);
+                const d = tc.getImageData(0, 0, 46, 13).data;
+                for (let i = 0; i < 46 * 13; i++)
+                    if (d[i * 4 + 3] > 110) r("#c1121f", 1 + (i % 46), 1 + Math.floor(i / 46), 1, 1);
+            });
+            // Taal (palmyra) palm, kash flowers and a biryani handi stall: Bengal foreground props.
+            const palm = canvasOf(30, 52, (_, r) => {
+                for (let y = 14; y < 52; y++) r(y % 6 ? "#6b4a2a" : "#4a3018", 14, y, 3, 1);
+                const leaf = (a, len, col) => {
+                    for (let i = 2; i < len; i++)
+                        r(col, Math.round(15 + Math.cos(a) * i), Math.round(13 + Math.sin(a) * i * 0.8), 2, 2);
+                };
+                for (let k = 0; k < 14; k++) leaf(Math.PI + (k / 13) * Math.PI, 13, k % 2 ? "#2e7d32" : "#43a047");
+                [0.35, Math.PI - 0.35].forEach((a) => leaf(a, 10, "#2e7d32"));
+                r("#3e2a14", 13, 12, 5, 4);
+            });
+            const kash = canvasOf(14, 20, (_, r) => {
+                [
+                    [2, 5],
+                    [6, 1],
+                    [10, 4],
+                ].forEach(([x, top]) => {
+                    r("#7fbf5a", x, top + 7, 1, 20 - top - 7);
+                    for (let y = top; y < top + 8; y++)
+                        r(y % 2 ? "#ffffff" : "#e3e8ef", x - 1 + (y % 3 === 0 ? 1 : 0), y, 2, 1);
+                });
+            });
+            const stall = canvasOf(44, 40, (_, r) => {
+                r("#3e2a14", 0, 2, 44, 2);
+                for (let i = 0; i < 44; i += 4) {
+                    const red = i % 8 === 0;
+                    r(red ? "#d7263d" : "#fff", i, 4, 4, 8);
+                    r(red ? "#d7263d" : "#fff", i + 1, 12, 2, 1);
+                }
+                r("#6b4a2a", 3, 12, 2, 28);
+                r("#6b4a2a", 39, 12, 2, 28);
+                disc(r, 16, 22, 7, "#8d96a1");
+                disc(r, 15, 21, 6, "#c9d1da");
+                r("#eef2f6", 12, 18, 2, 3);
+                r("#c9d1da", 11, 14, 10, 2);
+                r("#d7263d", 9, 11, 14, 3);
+                r("#d7263d", 15, 9, 2, 2);
+                disc(r, 30, 26, 3, "#f6b93b");
+                r("#e8eef4", 26, 27, 9, 1);
+                r("#8a5a2a", 2, 28, 40, 12);
+                r("#a8743a", 2, 28, 40, 2);
+                r("#6b4a2a", 2, 34, 40, 1);
             });
 
             /* ---------- sound (WebAudio chiptune) ---------- */
@@ -931,11 +991,223 @@
             }
 
             /* ---------- drawing ---------- */
-            function mountain(x, h) {
-                for (let i = 0; i < h; i += 2) {
-                    rect("#7aa8e0", x - i, GROUND - h + i, i, 2);
-                    rect("#5a88c8", x, GROUND - h + i, i, 2);
-                    if (i < 8) rect("#fff", x - i, GROUND - h + i, i * 2, 2);
+            // West Bengal skyline: pixel line, dome helpers and four landmarks.
+            function seg(x0, y0, x1, y1, col) {
+                const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
+                for (let i = 0; i <= n; i++)
+                    rect(col, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), 1, 1);
+            }
+            function dome(cx, base, rad, col) {
+                for (let y = 0; y <= rad; y++) {
+                    const w = Math.floor(Math.sqrt(rad * rad - y * y));
+                    rect(col, cx - w, base - y, 2 * w + 1, 1);
+                }
+            }
+
+            function victoria(x) {
+                const M = "#f4f5f8",
+                    S = "#c9cfdd",
+                    D = "#8e9ab5";
+                rect(S, x - 4, 100, 78, 12);
+                rect(M, x, 82, 70, 20);
+                for (let i = x + 3; i < x + 68; i += 6) rect(D, i, 88, 3, 7);
+                rect(M, x + 22, 78, 26, 6);
+                rect(M, x + 25, 70, 20, 10);
+                rect(S, x + 25, 76, 20, 1);
+                dome(x + 35, 70, 11, M);
+                rect(S, x + 40, 62, 3, 7);
+                rect(M, x + 34, 56, 3, 4);
+                rect(D, x + 34, 53, 3, 3);
+                [x + 7, x + 63].forEach((cx) => {
+                    rect(M, cx - 5, 76, 10, 8);
+                    dome(cx, 76, 5, M);
+                    rect(D, cx, 69, 1, 2);
+                });
+                rect(D, x + 31, 92, 8, 10);
+                dome(x + 35, 92, 4, D);
+            }
+
+            function howrah(x) {
+                const C = "#9aaabf",
+                    D = "#6c7d96";
+                const chord = (t) =>
+                    t < 30
+                        ? 98 - (t / 30) * 46
+                        : t < 70
+                          ? 52 + ((t - 30) / 40) * 20
+                          : t < 110
+                            ? 72 - ((t - 70) / 40) * 20
+                            : 52 + ((t - 110) / 30) * 46;
+                for (let t = 0; t < 140; t += 6) {
+                    seg(x + t, 98, x + t + 6, Math.round(chord(t + 6)), C);
+                    seg(x + t, Math.round(chord(t)), x + t, 98, C);
+                }
+                for (let t = 0; t <= 140; t++) rect(D, x + t, Math.round(chord(t)), 1, 2);
+                rect(D, x - 6, 98, 152, 3);
+                [30, 110].forEach((t) => {
+                    rect(D, x + t - 3, 50, 7, 60);
+                    rect(C, x + t - 2, 52, 5, 56);
+                    rect(D, x + t - 2, 70, 5, 1);
+                    rect(D, x + t - 2, 86, 5, 1);
+                });
+            }
+
+            function durga(x) {
+                const G = "#ffd166",
+                    g = "#e09b1a",
+                    SK = "#f2a65a",
+                    R = "#c1121f",
+                    K = "#1a1a1a",
+                    b = GROUND;
+                rect(g, x - 1, b - 7, 38, 7);
+                rect(G, x, b - 6, 36, 5);
+                dome(x + 18, b - 22, 18, g);
+                dome(x + 18, b - 22, 16, G);
+                rect(g, x, b - 22, 36, 15);
+                rect(G, x + 2, b - 22, 32, 15);
+                for (let i = 0; i < 12; i++) {
+                    const a = Math.PI + (i / 11) * Math.PI;
+                    rect(g, Math.round(x + 18 + Math.cos(a) * 13), Math.round(b - 22 + Math.sin(a) * 13), 1, 1);
+                }
+                [-70, -45, -20, 5, 30].forEach((deg, i) => {
+                    for (const k of [-1, 1]) {
+                        const a = (deg * Math.PI) / 180,
+                            len = 9 + (i % 2);
+                        const ex = x + 18 + k * Math.round(3 + Math.cos(a) * len),
+                            ey = Math.round(b - 25 + Math.sin(a) * len);
+                        seg(x + 18 + k * 3, b - 25, ex, ey, SK);
+                        rect(i % 2 ? "#c9d1da" : g, ex - 1, ey - 1, 2, 2);
+                    }
+                });
+                rect(R, x + 15, b - 26, 7, 8);
+                rect(G, x + 18, b - 26, 1, 8);
+                for (let i = 0; i < 12; i++) {
+                    const w = 9 + Math.floor(i / 2);
+                    rect(R, x + 18 - Math.floor(w / 2), b - 18 + i, w, 1);
+                }
+                rect(G, x + 12, b - 8, 13, 1);
+                rect(K, x + 15, b - 34, 7, 3);
+                rect(K, x + 14, b - 32, 2, 8);
+                rect(K, x + 21, b - 32, 2, 8);
+                disc(rect, x + 18, b - 30, 3, SK);
+                rect(K, x + 17, b - 31, 1, 1);
+                rect(K, x + 19, b - 31, 1, 1);
+                rect(R, x + 18, b - 33, 1, 1);
+                rect(G, x + 15, b - 37, 7, 3);
+                rect(G, x + 17, b - 40, 3, 3);
+                rect(G, x + 18, b - 42, 1, 2);
+                rect("#e0a030", x + 26, b - 12, 9, 5);
+                disc(rect, x + 33, b - 13, 3, "#c27a1a");
+                rect("#e0a030", x + 33, b - 13, 2, 2);
+                rect("#e0a030", x + 27, b - 7, 2, 1);
+                rect("#e0a030", x + 32, b - 7, 2, 1);
+            }
+
+            function jorbangla(x) {
+                const T = "#c8643c",
+                    D = "#8f3f22",
+                    L = "#e08a5a",
+                    b = GROUND;
+                rect(D, x - 2, b - 4, 34, 4);
+                rect(T, x, b - 18, 30, 14);
+                rect(L, x, b - 18, 30, 1);
+                for (let i = x + 3; i < x + 28; i += 9) {
+                    rect(D, i, b - 13, 5, 9);
+                    dome(i + 2, b - 13, 2, D);
+                }
+                for (const cx of [x + 8, x + 22])
+                    for (let r = 0; r < 6; r++) {
+                        const w = 9 - Math.round((r * r) / 5);
+                        rect(r ? D : "#6a2c12", cx - w, b - 19 - r, w * 2 + 1, 1);
+                    }
+                rect(D, x + 14, b - 28, 2, 4);
+                dome(x + 15, b - 28, 1, L);
+            }
+
+            function dakshineswar(x) {
+                const C = "#f3e5c8",
+                    S = "#d9c7a2",
+                    B = "#b5532f",
+                    D = "#8f3f22";
+                rect(B, x - 4, 98, 72, 14);
+                for (let i = x; i < x + 64; i += 8) rect(D, i, 102, 4, 8);
+                rect(C, x + 6, 76, 52, 22);
+                for (let i = x + 10; i < x + 56; i += 8) {
+                    rect(S, i, 84, 4, 10);
+                    dome(i + 2, 84, 2, S);
+                }
+                rect(C, x + 14, 64, 36, 12);
+                const spire = (cx, base, h) => {
+                    for (let i = 0; i < h; i += 2) {
+                        const w = Math.max(1, Math.round((h - i) * 0.45));
+                        rect(i % 4 ? C : S, cx - w, base - i - 2, w * 2 + 1, 2);
+                    }
+                    rect(D, cx, base - h - 3, 1, 3);
+                };
+                [x + 9, x + 55].forEach((cx) => spire(cx, 76, 14));
+                [x + 19, x + 45].forEach((cx) => spire(cx, 64, 14));
+                spire(x + 32, 64, 22);
+            }
+
+            function rasmancha(x) {
+                const T = "#c8643c",
+                    D = "#8f3f22",
+                    L = "#e08a5a";
+                rect(T, x, 94, 56, 16);
+                rect(L, x, 94, 56, 1);
+                for (let i = x + 3; i < x + 53; i += 7) {
+                    rect(D, i, 100, 4, 10);
+                    dome(i + 2, 100, 2, D);
+                }
+                rect(T, x + 8, 84, 40, 10);
+                rect(L, x + 8, 84, 40, 1);
+                for (let i = x + 11; i < x + 45; i += 6) rect(D, i, 88, 3, 6);
+                for (let i = 0; i < 12; i++) {
+                    const w = 28 - i * 2;
+                    rect(i % 3 ? T : D, x + 28 - w / 2, 82 - i * 2, w, 2);
+                }
+                rect(D, x + 27, 56, 2, 4);
+                [x + 2, x + 46].forEach((cx) => {
+                    rect(T, cx, 89, 8, 5);
+                    dome(cx + 4, 89, 4, D);
+                });
+            }
+
+            // Each layer is painted offscreen, then tinted toward the sky colour: the further back, the whiter.
+            function drawLayer(i, scroll, haze, paint) {
+                const main = ctx,
+                    c = layers[i];
+                ctx = c.getContext("2d");
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.clearRect(0, 0, c.width, c.height);
+                ctx.translate(-Math.round(scroll), 0);
+                paint();
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.globalCompositeOperation = "source-atop";
+                ctx.fillStyle = `rgba(236,245,255,${haze})`;
+                ctx.fillRect(0, 0, c.width, c.height);
+                ctx.globalCompositeOperation = "source-over";
+                ctx = main;
+                ctx.drawImage(c, 0, 0);
+            }
+
+            // Rolling field of kash flowers: pale green stalks topped with swaying white plumes.
+            function kashField(cam) {
+                const scroll = Math.round(cam * 0.45),
+                    off = scroll % 2;
+                for (let sx = -off - 2; sx < W + 2; sx += 2) {
+                    const wx = sx + scroll;
+                    const n = Math.imul(wx, 2654435761) >>> 0;
+                    const h = 12 + Math.round(5 * Math.sin(wx / 23) + 3 * Math.sin(wx / 9)) + (n % 7);
+                    const top = GROUND - h,
+                        sway = Math.round(Math.sin(frame / 25 + wx / 11) * 1.4);
+                    rect("#a9cf7a", sx, top + 4, 1, h);
+                    rect("#86b45a", sx, GROUND - 5 + (n % 3), 2, 5);
+                    if (n % 5 < 3) {
+                        const len = 4 + (n % 4);
+                        rect(n % 4 ? "#ffffff" : "#ece6da", sx + sway, top, 2, len);
+                        rect("#d9dfe8", sx + sway + 1, top + len - 2, 1, 2);
+                    }
                 }
             }
 
@@ -943,21 +1215,6 @@
                 rect("#5aaeff", 0, -OY, W, 40 + OY);
                 rect("#7ec8ff", 0, 40, W, 36);
                 rect("#a8dcff", 0, 76, W, 40);
-                for (let k = -1; k < 4; k++) {
-                    const x = Math.round(k * 120 - ((cam * 0.2) % 120));
-                    mountain(x + 40, 56);
-                    mountain(x + 100, 38);
-                }
-                for (let k = -1; k < 4; k++) {
-                    const x = Math.round(k * 110 - ((cam * 0.45) % 110));
-                    ctx.save();
-                    ctx.translate(x, 0);
-                    disc(rect, 40, GROUND + 10, 31, "#1e7a2e");
-                    disc(rect, 40, GROUND + 10, 30, "#58c060");
-                    rect("#2e9a3a", 30, GROUND - 6, 2, 2);
-                    rect("#2e9a3a", 50, GROUND - 12, 2, 2);
-                    ctx.restore();
-                }
                 [
                     [20, 14],
                     [120, 30],
@@ -968,11 +1225,41 @@
                     const sx = Math.round(((((x - cam * 0.6 - frame * 0.1) % 500) + 500) % 500) - 50);
                     ctx.drawImage(cloud, sx, y);
                 });
+                drawLayer(0, cam * 0.15, 0.55, () => {
+                    for (const k of [0, 330]) {
+                        victoria(k);
+                        howrah(k + 80);
+                        dakshineswar(k + 245);
+                    }
+                });
+                kashField(cam);
+                drawLayer(1, cam * 0.55, 0.15, () => {
+                    jorbangla(20);
+                    rasmancha(100);
+                    jorbangla(250);
+                    durga(430);
+                    rasmancha(540);
+                    jorbangla(612);
+                });
             }
 
             function drawLevel() {
-                [40, 250, 430, 720, 780].forEach((x) => ctx.drawImage(bush, x, GROUND - 16));
-                [84, 512].forEach((x) => ctx.drawImage(tree, x, GROUND - 40));
+                [36, 246, 426, 776].forEach((x) => ctx.drawImage(kashBig, x, GROUND - 26));
+                [84, 512].forEach((x) => ctx.drawImage(palm, x, GROUND - 52));
+                [150, 395, 600, 760].forEach((x) => ctx.drawImage(kash, x, GROUND - 20));
+                ctx.drawImage(stall, 686, GROUND - 40);
+                ctx.drawImage(sign, 684, GROUND - 53);
+                for (let i = 0; i < 3; i++) {
+                    const t = (frame / 2 + i * 13) % 40;
+                    if (t < 26)
+                        rect(
+                            "#fff",
+                            702 + Math.round(Math.sin((frame + i * 30) / 9) * 2),
+                            GROUND - 33 - Math.round(t * 0.5),
+                            1,
+                            2
+                        );
+                }
 
                 for (let x = 0; x < WORLD; x += 16) {
                     if (x >= GAP[0] && x < GAP[1]) continue;
@@ -1133,8 +1420,11 @@
                     const sub = "AN ADVENTURE";
                     pixText(sub, Math.round((W - textW(sub)) / 2), 56 + ty, "#fff", 1, "#000");
                 } else drawHUD();
-                drawIcon(muted ? "off" : "on", iconX(), ICON_Y, "mute");
-                drawIcon("skip", iconX() + 17, ICON_Y);
+                if (location.hash !== "#og") {
+                    // link-preview render hides the buttons
+                    drawIcon(muted ? "off" : "on", iconX(), ICON_Y, "mute");
+                    drawIcon("skip", iconX() + 17, ICON_Y);
+                }
 
                 if (state === "meet" && t > 240) {
                     const s = Math.min(1, (t - 240) / 40) * 9;
